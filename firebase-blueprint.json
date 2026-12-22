@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna privat yang terisolasi per UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik profil.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan pengguna.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email Google terverifikasi.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat profil diperbarui."
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "OpsRecord": {
+      "title": "OpsRecord",
+      "description": "Catatan data untuk salah satu dari 15 modul latihan dan operasional.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik data.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moduleId": {
+          "type": "string",
+          "description": "Identitas modul (1 dari 15 modul SIOPS LAT).",
+          "enum": [
+            "st-masuk",
+            "st-keluar",
+            "surat-biasa",
+            "data-personel",
+            "data-munisi",
+            "data-materiel",
+            "jadwal-dinas-dalam",
+            "pam-vvip",
+            "data-unras",
+            "data-prcpb",
+            "anggaran-makesdam",
+            "anggaran-bone",
+            "anggaran-kendari",
+            "siap-ops",
+            "jadwal-latihan"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul utama catatan.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "code": {
+          "type": "string",
+          "description": "Nomor surat / kode unik / NRP / kode anggaran.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "date": {
+          "type": "string",
+          "description": "Tanggal utama catatan (YYYY-MM-DD).",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "description": "Status atau kondisi catatan.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "fields": {
+          "type": "object",
+          "description": "Peta nilai atribut spesifik modul (maksimal 16 kunci)."
+        },
+        "driveFileId": {
+          "type": "string",
+          "description": "ID file lampiran di Google Drive.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "driveFileName": {
+          "type": "string",
+          "description": "Nama file lampiran di Google Drive.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "driveFileUrl": {
+          "type": "string",
+          "description": "URL Google Drive tervalidasi.",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^$|^https://(drive|docs)\\.google\\.com/.+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan dokumen."
+        }
+      },
+      "required": ["ownerId", "moduleId", "title", "code", "date", "status", "fields", "createdAt", "updatedAt"]
+    },
+    "UserMetaFlag": {
+      "title": "UserMetaFlag",
+      "description": "Penanda satu kali untuk mencegah duplikasi pengisian data awal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "seeded", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat pengguna yang terisolasi dari akses pengguna lain."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/OpsRecord" },
+      "description": "Koleksi utama seluruh catatan 15 modul latihan dan operasional milik pengguna."
+    },
+    "/users/{userId}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/UserMetaFlag" },
+      "description": "Sentinel penanda metadata sinkronisasi milik pengguna."
+    }
+  }
+}

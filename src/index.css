@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-gold-50: #fefce8;
+  --color-gold-100: #fef9c3;
+  --color-gold-200: #fef08a;
+  --color-gold-300: #fde047;
+  --color-gold-400: #facc15;
+  --color-gold-500: #eab308;
+  --color-gold-600: #ca8a04;
+  --color-gold-700: #a16207;
+  --color-gold-800: #854d0e;
+  --color-gold-900: #713f12;
+  --color-gold-950: #422006;
+}
+
+:root {
+  color-scheme: light;
+  --canvas-bg: #f6f4ee;
+  --canvas-glow-1: rgba(202, 138, 4, 0.14);
+  --canvas-glow-2: rgba(161, 98, 7, 0.08);
+  --surface-glass: rgba(255, 255, 255, 0.84);
+  --surface-glass-strong: rgba(255, 253, 248, 0.94);
+  --surface-subtle: rgba(28, 25, 20, 0.04);
+  --border-hairline: rgba(28, 25, 20, 0.10);
+  --border-gold: rgba(161, 98, 7, 0.28);
+  --text-primary: #1a1712;
+  --text-secondary: #575044;
+  --text-muted: #787061;
+  --accent-bg: #a16207;
+  --accent-bg-hover: #854d0e;
+  --accent-text: #a16207;
+  --accent-soft: rgba(202, 138, 4, 0.14);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas-bg: #0f0e0a;
+  --canvas-glow-1: rgba(202, 138, 4, 0.16);
+  --canvas-glow-2: rgba(133, 77, 14, 0.18);
+  --surface-glass: rgba(24, 21, 15, 0.72);
+  --surface-glass-strong: rgba(28, 25, 18, 0.90);
+  --surface-subtle: rgba(255, 250, 235, 0.05);
+  --border-hairline: rgba(255, 247, 214, 0.09);
+  --border-gold: rgba(234, 179, 8, 0.30);
+  --text-primary: #f7f4eb;
+  --text-secondary: #c9c1ad;
+  --text-muted: #938a74;
+  --accent-bg: #eab308;
+  --accent-bg-hover: #facc15;
+  --accent-text: #facc15;
+  --accent-soft: rgba(234, 179, 8, 0.14);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--canvas-bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    letter-spacing: 0;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+}
+
+.app-backdrop {
+  background-color: var(--canvas-bg);
+  background-image:
+    radial-gradient(ellipse 65% 50% at 10% 0%, var(--canvas-glow-1), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 92% 100%, var(--canvas-glow-2), transparent 68%);
+  background-attachment: fixed;
+}
+
+.glass-panel {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-hairline);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, background-color 200ms ease;
+}
+
+.glass-panel-hover:hover {
+  border-color: var(--border-gold);
+  transform: translateY(-2px);
+}
+
+.glass-panel-strong {
+  background-color: var(--surface-glass-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-hairline);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(161, 98, 7, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(161, 98, 7, 0.32);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(202, 138, 4, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-panel,
+  .glass-panel-hover:hover {
+    transition: none;
+    transform: none;
+  }
+}

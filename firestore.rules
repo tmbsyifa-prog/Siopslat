@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidModuleId(moduleId) {
+      return moduleId in [
+        'st-masuk',
+        'st-keluar',
+        'surat-biasa',
+        'data-personel',
+        'data-munisi',
+        'data-materiel',
+        'jadwal-dinas-dalam',
+        'pam-vvip',
+        'data-unras',
+        'data-prcpb',
+        'anggaran-makesdam',
+        'anggaran-bone',
+        'anggaran-kendari',
+        'siap-ops',
+        'jadwal-latihan'
+      ];
+    }
+
+    function isValidDriveUrl(url) {
+      return url is string && url.size() <= 500 && (
+        url == '' ||
+        url.matches('^https://drive\\.google\\.com/.+$') ||
+        url.matches('^https://docs\\.google\\.com/.+$')
+      );
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'moduleId', 'title', 'code', 'date', 'status', 'fields', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'moduleId', 'title', 'code', 'date', 'status', 'fields',
+          'driveFileId', 'driveFileName', 'driveFileUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.moduleId is string && isValidModuleId(data.moduleId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.code is string && data.code.size() <= 100 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.status is string && data.status.size() <= 60 &&
+        data.fields is map && data.fields.size() <= 16 &&
+        (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128)) &&
+        (!('driveFileName' in data) || (data.driveFileName is string && data.driveFileName.size() <= 240)) &&
+        (!('driveFileUrl' in data) || isValidDriveUrl(data.driveFileUrl)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidMetaFlag(data, userId) {
+      return data.keys().hasAll(['ownerId', 'seeded', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'seeded', 'updatedAt']) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.seeded is bool &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Isolated private user profile (PII protected)
+    match /users/{userId}/private/{docId} {
+      allow get: if isOwner(userId) && isValidId(userId) && docId == 'profile';
+      allow create: if isOwner(userId) && isValidId(userId) && docId == 'profile' &&
+        isValidProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) && docId == 'profile' &&
+        isValidProfile(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) &&
+        incoming().uid == existing().uid;
+      allow delete: if isOwner(userId) && isValidId(userId) && docId == 'profile';
+    }
+
+    // One-time meta flags (e.g. demo seed sentinel)
+    match /users/{userId}/meta/{docId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidId(docId) &&
+        isValidMetaFlag(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidId(docId) &&
+        isValidMetaFlag(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt']) &&
+        incoming().ownerId == existing().ownerId;
+      allow delete: if false;
+    }
+
+    // Primary records collection for all 15 SIOPS LAT modules
+    match /users/{userId}/records/{recordId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(recordId) &&
+        existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId) && isValidId(userId) && isValidId(recordId) &&
+        isValidRecord(incoming(), userId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isOwner(userId) && isValidId(userId) && isValidId(recordId) &&
+        isValidRecord(incoming(), userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().moduleId == existing().moduleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'code', 'date', 'status', 'fields',
+          'driveFileId', 'driveFileName', 'driveFileUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(recordId) &&
+        existing().ownerId == request.auth.uid;
+    }
+  }
+}

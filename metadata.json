@@ -1,0 +1,6 @@
+{
+  "name": "SIOPS LAT — Data Latihan & Operasional",
+  "description": "Dashboard terpadu untuk pengelolaan administrasi surat, personel, logistik munisi & materiel, pengamanan VVIP/UNRAS/PRCPB, anggaran latihan, dan kesiapan operasional.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
